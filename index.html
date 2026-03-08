@@ -32,66 +32,76 @@
     <ul id="taskList" class="space-y-3"></ul>
   </div>
 
-  <script>
-    let tasks = [
-      { id: 1, title: 'Learn deployment', done: false },
-      { id: 2, title: 'Build an API', done: true },
-    ];
+<script>
+  const API = 'https://task-manager-api-production-4a95.up.railway.app/api/tasks';
 
-    function renderTasks() {
-      const list = document.getElementById('taskList');
-      list.innerHTML = '';
-      tasks.forEach(task => {
-        list.innerHTML += `
-          <li class="flex items-center justify-between bg-gray-800 rounded-lg px-4 py-3">
-            <div class="flex items-center gap-3">
-              <input
-                type="checkbox"
-                ${task.done ? 'checked' : ''}
-                onchange="toggleTask(${task.id})"
-                class="w-4 h-4 accent-blue-500 cursor-pointer"
-              />
-              <span class="${task.done ? 'line-through text-gray-500' : 'text-white'}">
-                ${task.title}
-              </span>
-            </div>
-            <button
-              onclick="deleteTask(${task.id})"
-              class="text-gray-500 hover:text-red-400 transition text-sm"
-            >
-              ✕
-            </button>
-          </li>
-        `;
-      });
-    }
+  async function fetchTasks() {
+    const res = await fetch(API);
+    const tasks = await res.json();
+    renderTasks(tasks);
+  }
 
-    function addTask() {
-      const input = document.getElementById('taskInput');
-      const title = input.value.trim();
-      if (!title) return;
-      tasks.push({ id: Date.now(), title, done: false });
-      input.value = '';
-      renderTasks();
-    }
-
-    function toggleTask(id) {
-      tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
-      renderTasks();
-    }
-
-    function deleteTask(id) {
-      tasks = tasks.filter(t => t.id !== id);
-      renderTasks();
-    }
-
-    // Allow pressing Enter to add task
-    document.getElementById('taskInput').addEventListener('keypress', e => {
-      if (e.key === 'Enter') addTask();
+  async function addTask() {
+    const input = document.getElementById('taskInput');
+    const title = input.value.trim();
+    if (!title) return;
+    await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title })
     });
+    input.value = '';
+    fetchTasks();
+  }
 
-    renderTasks();
-  </script>
+  async function toggleTask(id, done) {
+    await fetch(`${API}/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ done: !done })
+    });
+    fetchTasks();
+  }
+
+  async function deleteTask(id) {
+    await fetch(`${API}/${id}`, { method: 'DELETE' });
+    fetchTasks();
+  }
+
+  function renderTasks(tasks) {
+    const list = document.getElementById('taskList');
+    list.innerHTML = '';
+    tasks.forEach(task => {
+      list.innerHTML += `
+        <li class="flex items-center justify-between bg-gray-800 rounded-lg px-4 py-3">
+          <div class="flex items-center gap-3">
+            <input
+              type="checkbox"
+              ${task.done ? 'checked' : ''}
+              onchange="toggleTask(${task.id}, ${task.done})"
+              class="w-4 h-4 accent-blue-500 cursor-pointer"
+            />
+            <span class="${task.done ? 'line-through text-gray-500' : 'text-white'}">
+              ${task.title}
+            </span>
+          </div>
+          <button
+            onclick="deleteTask(${task.id})"
+            class="text-gray-500 hover:text-red-400 transition text-sm"
+          >
+            ✕
+          </button>
+        </li>
+      `;
+    });
+  }
+
+  document.getElementById('taskInput').addEventListener('keypress', e => {
+    if (e.key === 'Enter') addTask();
+  });
+
+  fetchTasks();
+</script>
 
 </body>
 </html>
